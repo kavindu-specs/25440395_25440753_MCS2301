@@ -5,10 +5,10 @@ in the required format. Write one parse_... method per nonterminal of your
 grammar (grammar.ebnf), and rewrite left-recursive rules as loops
 (left-associative) or right recursion (right-associative).
 """
+
 from .ast_nodes import Node
 from .errors import ParseError
 from .lexer import Token, tokenize
-
 
 class Parser:
     def __init__(self, tokens: list[Token]):
