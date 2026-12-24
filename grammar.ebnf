@@ -1,0 +1,66 @@
+(* MiniLang EBNF
+   Group indices: 25440395, 25440753
+   d1 = 5: unary minus; ^ is left-associative
+   d2 = 3: XOR
+*)
+
+program          = expression, EOF ;
+
+expression       = let_expression
+                 | if_expression
+                 | or_expression ;
+
+let_expression   = "let", "fun", IDENT, "(", IDENT, ")",
+                   "=", expression, "in", expression
+                 | "let", IDENT, "=", expression, "in", expression ;
+
+if_expression    = "if", expression, "then",
+                   expression, "else", expression ;
+
+(* Lowest precedence: or *)
+or_expression    = xor_expression, { "or", xor_expression } ;
+
+(* XOR is between or and and *)
+xor_expression   = and_expression, { "xor", and_expression } ;
+
+and_expression   = not_expression, { "and", not_expression } ;
+
+(* not binds less tightly than comparisons *)
+not_expression   = "not", not_expression
+                 | comparison_expression ;
+
+(* Comparisons are non-associative *)
+comparison_expression
+                 = additive_expression,
+                   [ ("<" | "=="), additive_expression ] ;
+
+additive_expression
+                 = multiplicative_expression,
+                   { ("+" | "-"), multiplicative_expression } ;
+
+multiplicative_expression
+                 = unary_expression,
+                   { ("*" | "/"), unary_expression } ;
+
+(* Unary minus is weaker than ^ but stronger than * and / *)
+unary_expression = "-", unary_expression
+                 | power_expression ;
+
+(* Left-associative exponentiation *)
+power_expression = primary_expression,
+                   { "^", signed_primary } ;
+
+signed_primary   = [ "-" ], primary_expression ;
+
+primary_expression
+                 = INT
+                 | "true"
+                 | "false"
+                 | IDENT, [ "(", expression, ")" ]
+                 | "(", expression, ")" ;
+
+IDENT            = LETTER, { LETTER | DIGIT | "_" } ;
+INT              = DIGIT, { DIGIT } ;
+
+LETTER           = "A"…"Z" | "a"…"z" ;
+DIGIT            = "0"…"9" ;

@@ -36,6 +36,9 @@ class FunctionValue:
 def evaluate(node: Node, env: dict, scope: str):
     """Evaluate an AST node."""
 
+    if scope not in ("static", "dynamic"):
+      raise RuntimeErrorML("invalid scoping mode")
+
     if env is None:
         env = {}
 
@@ -281,11 +284,9 @@ def evaluate(node: Node, env: dict, scope: str):
             )
 
         if scope == "static":
-            call_env = dict(function.defining_env)
-        elif scope == "dynamic":
-            call_env = dict(env)
+          call_env = dict(function.defining_env or {})
         else:
-            raise RuntimeErrorML("invalid scoping mode")
+          call_env = dict(env)
 
         call_env[function.param] = argument
 

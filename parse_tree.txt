@@ -1,0 +1,118 @@
+[Expr
+  [OrExpr
+    [XorExpr
+      [AndExpr
+        [NotExpr
+          [CompareExpr
+            [AddExpr
+              [MulExpr
+                [UnaryExpr
+                  [PowerExpr
+                    [Primary '2']
+                    '^'
+                    [SignedPrimary [Primary '3']]
+                    '^'
+                    [SignedPrimary [Primary '2']]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+]
+
+[Expr
+  [OrExpr
+    [XorExpr
+      [AndExpr
+        [NotExpr
+          [CompareExpr
+            [AddExpr
+              [MulExpr
+                [UnaryExpr
+                  '-'
+                  [UnaryExpr
+                    [PowerExpr
+                      [Primary '2']
+                      '^'
+                      [SignedPrimary [Primary '2']]
+                    ]
+                  ]
+                ]
+                '*'
+                [UnaryExpr
+                  [PowerExpr [Primary '3']]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+]
+
+[Expr
+  [OrExpr
+    [XorExpr
+      [AndExpr
+        [NotExpr
+          [CompareExpr
+            [AddExpr
+              [MulExpr
+                [UnaryExpr
+                  [PowerExpr [Primary 'true']]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+      'or'
+      [XorExpr
+        [AndExpr
+          [NotExpr
+            [CompareExpr
+              [AddExpr
+                [MulExpr
+                  [UnaryExpr
+                    [PowerExpr [Primary 'false']]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+        'xor'
+        [AndExpr
+          [NotExpr
+            [CompareExpr
+              [AddExpr
+                [MulExpr
+                  [UnaryExpr
+                    [PowerExpr [Primary 'true']]
+                  ]
+                ]
+              ]
+            ]
+          ]
+          'and'
+          [NotExpr
+            [CompareExpr
+              [AddExpr
+                [MulExpr
+                  [UnaryExpr
+                    [PowerExpr [Primary 'false']]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+]
