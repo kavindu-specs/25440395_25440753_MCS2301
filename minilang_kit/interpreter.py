@@ -16,7 +16,6 @@ from .ast_nodes import (
     FunDef,
     If,
     Let,
-    Max,
     Neg,
     Node,
     Not,
@@ -76,18 +75,6 @@ def evaluate(node: Node, env: dict, scope: str):
             )
 
         return -value
-
-    # Variant: max(a, b)
-    if isinstance(node, Max):
-        left = evaluate(node.left, env, scope)
-        right = evaluate(node.right, env, scope)
-
-        if type(left) is not int or type(right) is not int:
-            raise RuntimeErrorML(
-                "max requires integer operands"
-            )
-
-        return max(left, right)
 
     # 5. Boolean NOT
     if isinstance(node, Not):
@@ -181,7 +168,7 @@ def evaluate(node: Node, env: dict, scope: str):
         right = evaluate(node.right, env, scope)
 
         # Integer arithmetic
-        if op in ("+", "-", "*", "/", "%", "^", "<", "<=", "!="):
+        if op in ("+", "-", "*", "/", "^", "<"):
             if type(left) is not int or type(right) is not int:
                 raise RuntimeErrorML(
                     f"operator '{op}' requires integer operands"
@@ -207,16 +194,6 @@ def evaluate(node: Node, env: dict, scope: str):
 
                 return result
 
-            if op == "%":
-                if right == 0:
-                    raise RuntimeErrorML("division by zero")
-
-                quotient = abs(left) // abs(right)
-                if (left < 0) != (right < 0):
-                    quotient = -quotient
-
-                return left - quotient * right
-
             if op == "^":
                 if right < 0:
                     raise RuntimeErrorML("negative exponent")
@@ -225,12 +202,6 @@ def evaluate(node: Node, env: dict, scope: str):
 
             if op == "<":
                 return left < right
-
-            if op == "<=":
-                return left <= right
-
-            if op == "!=":
-                return left != right
 
         # Equality
         if op == "==":
