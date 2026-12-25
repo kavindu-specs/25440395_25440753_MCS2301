@@ -1,0 +1,347 @@
+=== tests/06_type_error_xor.ml
+# Type error: xor needs two booleans, but its right operand is an int
+# expect ast: (let n 4 (xor (< n 5) n))
+# expect check: TYPE ERROR: right operand of 'xor' must be bool, got int
+let n = 4 in
+n < 5 xor n
+
+$ /usr/bin/python3 minilang.py ast tests/06_type_error_xor.ml
+(let n 4 (xor (< n 5) n))
+[PASS] expected: (let n 4 (xor (< n 5) n))
+
+$ /usr/bin/python3 minilang.py check tests/06_type_error_xor.ml
+TYPE ERROR: right operand of 'xor' must be bool, got int
+[PASS] expected: TYPE ERROR: right operand of 'xor' must be bool, got int
+
+=== tests/07_type_error_bool_arg.ml
+# Type error: functions take an int, but double is called with a bool
+# expect ast: (fun double x (* x 2) (call double (< 1 2)))
+# expect check: TYPE ERROR: argument of 'double' must be int, got bool
+let fun double(x) = x * 2 in
+double(1 < 2)
+
+$ /usr/bin/python3 minilang.py ast tests/07_type_error_bool_arg.ml
+(fun double x (* x 2) (call double (< 1 2)))
+[PASS] expected: (fun double x (* x 2) (call double (< 1 2)))
+
+$ /usr/bin/python3 minilang.py check tests/07_type_error_bool_arg.ml
+TYPE ERROR: argument of 'double' must be int, got bool
+[PASS] expected: TYPE ERROR: argument of 'double' must be int, got bool
+
+=== tests/08_scoping_redefined_function.ml
+# Static vs dynamic scoping: f calls g, and g is redefined before f is called.
+# Static:  f's body sees the environment where f was DEFINED, where g(x) = x + 1,
+#          so f(5) = 6.
+# Dynamic: f's body sees the environment at the CALL, where g(x) = x * 10,
+#          so f(5) = 50.
+# expect ast: (fun g x (+ x 1) (fun f x (call g x) (fun g x (* x 10) (call f 5))))
+# expect check: OK
+# expect static: 6
+# expect dynamic: 50
+let fun g(x) = x + 1 in
+let fun f(x) = g(x) in
+let fun g(x) = x * 10 in
+f(5)
+
+$ /usr/bin/python3 minilang.py ast tests/08_scoping_redefined_function.ml
+(fun g x (+ x 1) (fun f x (call g x) (fun g x (* x 10) (call f 5))))
+[PASS] expected: (fun g x (+ x 1) (fun f x (call g x) (fun g x (* x 10) (call f 5))))
+
+$ /usr/bin/python3 minilang.py check tests/08_scoping_redefined_function.ml
+OK
+[PASS] expected: OK
+
+$ /usr/bin/python3 minilang.py run tests/08_scoping_redefined_function.ml --scope=static
+6
+[PASS] expected: 6
+
+$ /usr/bin/python3 minilang.py run tests/08_scoping_redefined_function.ml --scope=dynamic
+50
+[PASS] expected: 50
+
+=== tests/09_scoping_dynamic_recursion.ml
+# Static vs dynamic scoping: recursion that only exists under dynamic scoping.
+# Static:  sum's body sees the FIRST step (always 0), so
+#          step(4) = sum(4) = 4 + 0 = 4.
+# Dynamic: at each call the visible step is the SECOND one, which calls sum
+#          again, so step(4) = 4 + 3 + 2 + 1 + 0 = 10.
+# expect ast: (fun step n 0 (fun sum n (if (< n 1) 0 (+ n (call step (- n 1)))) (fun step n (call sum n) (call step 4))))
+# expect check: OK
+# expect static: 4
+# expect dynamic: 10
+let fun step(n) = 0 in
+let fun sum(n) = if n < 1 then 0 else n + step(n - 1) in
+let fun step(n) = sum(n) in
+step(4)
+
+$ /usr/bin/python3 minilang.py ast tests/09_scoping_dynamic_recursion.ml
+(fun step n 0 (fun sum n (if (< n 1) 0 (+ n (call step (- n 1)))) (fun step n (call sum n) (call step 4))))
+[PASS] expected: (fun step n 0 (fun sum n (if (< n 1) 0 (+ n (call step (- n 1)))) (fun step n (call sum n) (call step 4))))
+
+$ /usr/bin/python3 minilang.py check tests/09_scoping_dynamic_recursion.ml
+OK
+[PASS] expected: OK
+
+$ /usr/bin/python3 minilang.py run tests/09_scoping_dynamic_recursion.ml --scope=static
+4
+[PASS] expected: 4
+
+$ /usr/bin/python3 minilang.py run tests/09_scoping_dynamic_recursion.ml --scope=dynamic
+10
+[PASS] expected: 10
+
+=== tests/10_runtime_division_by_zero.ml
+# Run-time error: the program is type-correct, but share is called with 0,
+# so 100 / n divides by zero in both scoping modes.
+# expect ast: (fun share n (/ 100 n) (let people (- 3 3) (call share people)))
+# expect check: OK
+# expect static: RUNTIME ERROR: division by zero
+# expect dynamic: RUNTIME ERROR: division by zero
+let fun share(n) = 100 / n in
+let people = 3 - 3 in
+share(people)
+
+$ /usr/bin/python3 minilang.py ast tests/10_runtime_division_by_zero.ml
+(fun share n (/ 100 n) (let people (- 3 3) (call share people)))
+[PASS] expected: (fun share n (/ 100 n) (let people (- 3 3) (call share people)))
+
+$ /usr/bin/python3 minilang.py check tests/10_runtime_division_by_zero.ml
+OK
+[PASS] expected: OK
+
+$ /usr/bin/python3 minilang.py run tests/10_runtime_division_by_zero.ml --scope=static
+RUNTIME ERROR: division by zero
+[PASS] expected: RUNTIME ERROR: division by zero
+
+$ /usr/bin/python3 minilang.py run tests/10_runtime_division_by_zero.ml --scope=dynamic
+RUNTIME ERROR: division by zero
+[PASS] expected: RUNTIME ERROR: division by zero
+
+=== tests/11_variant_neg_xor.ml
+# Both variant constructs: unary minus (d1 = 5) and xor (d2 = 3).
+# - 2 ^ 2 is -(2 ^ 2) = -4, because unary minus is looser than ^.
+# a < 0 xor abs(a) == 4 groups as (a < 0) xor (abs(a) == 4), because
+# comparisons bind tighter than xor; true xor true = false.
+# The else branch is abs(a) * -(3 ^ 2) = 4 * -9 = -36.
+# expect ast: (let a (neg (^ 2 2)) (fun abs n (if (< n 0) (neg n) n) (if (xor (< a 0) (== (call abs a) 4)) 0 (* (call abs a) (neg (^ 3 2))))))
+# expect check: OK
+# expect static: -36
+# expect dynamic: -36
+let a = - 2 ^ 2 in
+let fun abs(n) = if n < 0 then - n else n in
+if a < 0 xor abs(a) == 4 then 0 else abs(a) * - 3 ^ 2
+
+$ /usr/bin/python3 minilang.py ast tests/11_variant_neg_xor.ml
+(let a (neg (^ 2 2)) (fun abs n (if (< n 0) (neg n) n) (if (xor (< a 0) (== (call abs a) 4)) 0 (* (call abs a) (neg (^ 3 2))))))
+[PASS] expected: (let a (neg (^ 2 2)) (fun abs n (if (< n 0) (neg n) n) (if (xor (< a 0) (== (call abs a) 4)) 0 (* (call abs a) (neg (^ 3 2))))))
+
+$ /usr/bin/python3 minilang.py check tests/11_variant_neg_xor.ml
+OK
+[PASS] expected: OK
+
+$ /usr/bin/python3 minilang.py run tests/11_variant_neg_xor.ml --scope=static
+-36
+[PASS] expected: -36
+
+$ /usr/bin/python3 minilang.py run tests/11_variant_neg_xor.ml --scope=dynamic
+-36
+[PASS] expected: -36
+
+=== tests/12_parse_error_comparison_chain.ml
+# Parse error: comparisons are non-associative, so 1 < 2 < 3 is not allowed.
+# After 1 < 2 the grammar allows no second comparison, so the parser expects
+# the end of the input but finds the second '<' (line 5, column 7).
+# expect ast: PARSE ERROR at 5:7
+1 < 2 < 3
+
+$ /usr/bin/python3 minilang.py ast tests/12_parse_error_comparison_chain.ml
+PARSE ERROR at 5:7: expected eof
+[PASS] expected: PARSE ERROR at 5:7
+
+=== tests/13_parse_error_xor_missing_operand.ml
+# Parse error: xor needs a right operand, but ')' follows it directly,
+# so the parser expects an expression at the ')' (line 4, column 10).
+# expect ast: PARSE ERROR at 4:10
+(true xor) and false
+
+$ /usr/bin/python3 minilang.py ast tests/13_parse_error_xor_missing_operand.ml
+PARSE ERROR at 4:10: expected an expression
+[PASS] expected: PARSE ERROR at 4:10
+
+=== tests/14_sentence_power.ml
+# Test sentence 1 (Task 1), with d1 = 5: ^ is left-associative, so
+# 2 ^ 3 ^ 2 = (2 ^ 3) ^ 2 = 64, and 64 - 4 - 1 * 5 = 55.
+# expect ast: (- (- (^ (^ 2 3) 2) 4) (* 1 5))
+# expect check: OK
+# expect static: 55
+# expect dynamic: 55
+2 ^ 3 ^ 2 - 4 - 1 * 5
+
+$ /usr/bin/python3 minilang.py ast tests/14_sentence_power.ml
+(- (- (^ (^ 2 3) 2) 4) (* 1 5))
+[PASS] expected: (- (- (^ (^ 2 3) 2) 4) (* 1 5))
+
+$ /usr/bin/python3 minilang.py check tests/14_sentence_power.ml
+OK
+[PASS] expected: OK
+
+$ /usr/bin/python3 minilang.py run tests/14_sentence_power.ml --scope=static
+55
+[PASS] expected: 55
+
+$ /usr/bin/python3 minilang.py run tests/14_sentence_power.ml --scope=dynamic
+55
+[PASS] expected: 55
+
+=== tests/15_sentence_unary_minus.ml
+# Test sentence 2: construct A (unary minus) binds looser than ^ and
+# tighter than *, so - 2 ^ 2 * 3 = (-(2 ^ 2)) * 3 = -12.
+# expect ast: (* (neg (^ 2 2)) 3)
+# expect check: OK
+# expect static: -12
+# expect dynamic: -12
+- 2 ^ 2 * 3
+
+$ /usr/bin/python3 minilang.py ast tests/15_sentence_unary_minus.ml
+(* (neg (^ 2 2)) 3)
+[PASS] expected: (* (neg (^ 2 2)) 3)
+
+$ /usr/bin/python3 minilang.py check tests/15_sentence_unary_minus.ml
+OK
+[PASS] expected: OK
+
+$ /usr/bin/python3 minilang.py run tests/15_sentence_unary_minus.ml --scope=static
+-12
+[PASS] expected: -12
+
+$ /usr/bin/python3 minilang.py run tests/15_sentence_unary_minus.ml --scope=dynamic
+-12
+[PASS] expected: -12
+
+=== tests/16_sentence_xor.ml
+# Test sentence 3: construct B (xor) sits between or and and, so
+# true or false xor true and false = true or (false xor (true and false)).
+# expect ast: (or true (xor false (and true false)))
+# expect check: OK
+# expect static: true
+# expect dynamic: true
+true or false xor true and false
+
+$ /usr/bin/python3 minilang.py ast tests/16_sentence_xor.ml
+(or true (xor false (and true false)))
+[PASS] expected: (or true (xor false (and true false)))
+
+$ /usr/bin/python3 minilang.py check tests/16_sentence_xor.ml
+OK
+[PASS] expected: OK
+
+$ /usr/bin/python3 minilang.py run tests/16_sentence_xor.ml --scope=static
+true
+[PASS] expected: true
+
+$ /usr/bin/python3 minilang.py run tests/16_sentence_xor.ml --scope=dynamic
+true
+[PASS] expected: true
+
+=== tests/public/01_arithmetic.ml
+# Precedence of + - * / and a single ^
+# expect ast: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+# expect check: OK
+# expect static: 17
+# expect dynamic: 17
+1 + 2 * 3 ^ 2 - 8 / 4
+
+$ /usr/bin/python3 minilang.py ast tests/public/01_arithmetic.ml
+(- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+[PASS] expected: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+
+$ /usr/bin/python3 minilang.py check tests/public/01_arithmetic.ml
+OK
+[PASS] expected: OK
+
+$ /usr/bin/python3 minilang.py run tests/public/01_arithmetic.ml --scope=static
+17
+[PASS] expected: 17
+
+$ /usr/bin/python3 minilang.py run tests/public/01_arithmetic.ml --scope=dynamic
+17
+[PASS] expected: 17
+
+=== tests/public/02_let_if.ml
+# let, if, comparison and boolean operators
+# expect ast: (let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+# expect check: OK
+# expect static: 10
+# expect dynamic: 10
+let x = 5 in
+if x < 10 and not (x == 3) then x * 2 else 0
+
+$ /usr/bin/python3 minilang.py ast tests/public/02_let_if.ml
+(let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+[PASS] expected: (let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+
+$ /usr/bin/python3 minilang.py check tests/public/02_let_if.ml
+OK
+[PASS] expected: OK
+
+$ /usr/bin/python3 minilang.py run tests/public/02_let_if.ml --scope=static
+10
+[PASS] expected: 10
+
+$ /usr/bin/python3 minilang.py run tests/public/02_let_if.ml --scope=dynamic
+10
+[PASS] expected: 10
+
+=== tests/public/03_scoping.ml
+# Static vs dynamic scoping (the example in the assignment brief)
+# expect ast: (let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+# expect check: OK
+# expect static: 7
+# expect dynamic: 0
+let rate = 3 in
+let fun scale(n) = n * rate in
+let rate = 10 in
+if scale(2) < 10 and not (rate == 0)
+then scale(2) + 1
+else 0
+
+$ /usr/bin/python3 minilang.py ast tests/public/03_scoping.ml
+(let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+[PASS] expected: (let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+
+$ /usr/bin/python3 minilang.py check tests/public/03_scoping.ml
+OK
+[PASS] expected: OK
+
+$ /usr/bin/python3 minilang.py run tests/public/03_scoping.ml --scope=static
+7
+[PASS] expected: 7
+
+$ /usr/bin/python3 minilang.py run tests/public/03_scoping.ml --scope=dynamic
+0
+[PASS] expected: 0
+
+=== tests/public/04_type_error.ml
+# Branches of an if have different types
+# expect ast: (if (< 1 2) 3 false)
+# expect check: TYPE ERROR
+if 1 < 2 then 3 else false
+
+$ /usr/bin/python3 minilang.py ast tests/public/04_type_error.ml
+(if (< 1 2) 3 false)
+[PASS] expected: (if (< 1 2) 3 false)
+
+$ /usr/bin/python3 minilang.py check tests/public/04_type_error.ml
+TYPE ERROR: branches of 'if' have different types: then is int, else is bool
+[PASS] expected: TYPE ERROR
+
+=== tests/public/05_parse_error.ml
+# Missing 'in' after the let binding
+# expect ast: PARSE ERROR at 3:11
+let x = 3 x + 1
+
+$ /usr/bin/python3 minilang.py ast tests/public/05_parse_error.ml
+PARSE ERROR at 3:11: expected in
+[PASS] expected: PARSE ERROR at 3:11
+
+49/49 passed

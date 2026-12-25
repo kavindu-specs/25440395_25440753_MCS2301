@@ -12,7 +12,6 @@ env/
 .pytest_cache/
 .coverage
 htmlcov/
-results.txt
 
 # Editor and operating system files
 .vscode/

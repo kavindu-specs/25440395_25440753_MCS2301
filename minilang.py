@@ -7,7 +7,7 @@
 """
 import sys
 
-from minilang_kit.errors import MiniLangError
+from minilang_kit.errors import MiniLangError, RuntimeErrorML
 from minilang_kit.interpreter import evaluate, format_value
 from minilang_kit.parser import parse
 from minilang_kit.typechecker import check
@@ -39,7 +39,13 @@ def main(argv: list[str]) -> int:
             print("OK")
         else:
             check(tree)
-            print(format_value(evaluate(tree, {}, scope)))
+            try:
+                value = evaluate(tree, {}, scope)
+            except RecursionError:
+                # Caught here, after the stack has unwound, so the error
+                # can be built and printed safely as one line.
+                raise RuntimeErrorML.too_deep() from None
+            print(format_value(value))
     except MiniLangError as e:
         print(e)
         return 1

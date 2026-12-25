@@ -155,6 +155,17 @@ class RuntimeErrorML(MiniLangError):
         return cls(f"negative exponent {exponent} in '^'")
 
     @classmethod
+    def too_deep(cls) -> "RuntimeErrorML":
+        """Function calls nested deeper than Python's recursion limit.
+
+        Functions cannot call themselves under static scoping, but under
+        --scope=dynamic a body calls whatever function the name means at the
+        call, so two functions can end up calling each other.
+        """
+        return cls("function calls nested too deeply "
+                   "(possible infinite recursion)")
+
+    @classmethod
     def unbound(cls, name: str) -> "RuntimeErrorML":
         return cls(f"unbound variable '{name}'")
 
