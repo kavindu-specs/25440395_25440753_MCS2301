@@ -168,6 +168,81 @@ $ /usr/bin/python3 minilang.py ast tests/13_parse_error_xor_missing_operand.ml
 PARSE ERROR at 4:10: expected an expression
 [PASS] expected: PARSE ERROR at 4:10
 
+=== tests/14_sentence_power.ml
+# Test sentence 1 (Task 1), with d1 = 5: ^ is left-associative, so
+# 2 ^ 3 ^ 2 = (2 ^ 3) ^ 2 = 64, and 64 - 4 - 1 * 5 = 55.
+# expect ast: (- (- (^ (^ 2 3) 2) 4) (* 1 5))
+# expect check: OK
+# expect static: 55
+# expect dynamic: 55
+2 ^ 3 ^ 2 - 4 - 1 * 5
+
+$ /usr/bin/python3 minilang.py ast tests/14_sentence_power.ml
+(- (- (^ (^ 2 3) 2) 4) (* 1 5))
+[PASS] expected: (- (- (^ (^ 2 3) 2) 4) (* 1 5))
+
+$ /usr/bin/python3 minilang.py check tests/14_sentence_power.ml
+OK
+[PASS] expected: OK
+
+$ /usr/bin/python3 minilang.py run tests/14_sentence_power.ml --scope=static
+55
+[PASS] expected: 55
+
+$ /usr/bin/python3 minilang.py run tests/14_sentence_power.ml --scope=dynamic
+55
+[PASS] expected: 55
+
+=== tests/15_sentence_unary_minus.ml
+# Test sentence 2: construct A (unary minus) binds looser than ^ and
+# tighter than *, so - 2 ^ 2 * 3 = (-(2 ^ 2)) * 3 = -12.
+# expect ast: (* (neg (^ 2 2)) 3)
+# expect check: OK
+# expect static: -12
+# expect dynamic: -12
+- 2 ^ 2 * 3
+
+$ /usr/bin/python3 minilang.py ast tests/15_sentence_unary_minus.ml
+(* (neg (^ 2 2)) 3)
+[PASS] expected: (* (neg (^ 2 2)) 3)
+
+$ /usr/bin/python3 minilang.py check tests/15_sentence_unary_minus.ml
+OK
+[PASS] expected: OK
+
+$ /usr/bin/python3 minilang.py run tests/15_sentence_unary_minus.ml --scope=static
+-12
+[PASS] expected: -12
+
+$ /usr/bin/python3 minilang.py run tests/15_sentence_unary_minus.ml --scope=dynamic
+-12
+[PASS] expected: -12
+
+=== tests/16_sentence_xor.ml
+# Test sentence 3: construct B (xor) sits between or and and, so
+# true or false xor true and false = true or (false xor (true and false)).
+# expect ast: (or true (xor false (and true false)))
+# expect check: OK
+# expect static: true
+# expect dynamic: true
+true or false xor true and false
+
+$ /usr/bin/python3 minilang.py ast tests/16_sentence_xor.ml
+(or true (xor false (and true false)))
+[PASS] expected: (or true (xor false (and true false)))
+
+$ /usr/bin/python3 minilang.py check tests/16_sentence_xor.ml
+OK
+[PASS] expected: OK
+
+$ /usr/bin/python3 minilang.py run tests/16_sentence_xor.ml --scope=static
+true
+[PASS] expected: true
+
+$ /usr/bin/python3 minilang.py run tests/16_sentence_xor.ml --scope=dynamic
+true
+[PASS] expected: true
+
 === tests/public/01_arithmetic.ml
 # Precedence of + - * / and a single ^
 # expect ast: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
@@ -269,4 +344,4 @@ $ /usr/bin/python3 minilang.py ast tests/public/05_parse_error.ml
 PARSE ERROR at 3:11: expected in
 [PASS] expected: PARSE ERROR at 3:11
 
-37/37 passed
+49/49 passed

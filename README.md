@@ -73,6 +73,9 @@ To run a single test, use the commands listed for it below.
 | `11_variant_neg_xor.ml` | Both variant constructs: unary minus and `xor` | `ast`, `check`, `run --scope=static`, `run --scope=dynamic` |
 | `12_parse_error_comparison_chain.ml` | Parse error: comparisons are non-associative (`1 < 2 < 3`) | `ast` |
 | `13_parse_error_xor_missing_operand.ml` | Parse error: `xor` with no right operand | `ast` |
+| `14_sentence_power.ml` | Test sentence 1: left-associative `^` | `ast`, `check`, `run --scope=static`, `run --scope=dynamic` |
+| `15_sentence_unary_minus.ml` | Test sentence 2: unary minus | `ast`, `check`, `run --scope=static`, `run --scope=dynamic` |
+| `16_sentence_xor.ml` | Test sentence 3: `xor` | `ast`, `check`, `run --scope=static`, `run --scope=dynamic` |
 
 Example, for one test:
 
