@@ -2,6 +2,11 @@
    Group indices: 25440395, 25440753
    d1 = 5: unary minus; ^ is left-associative
    d2 = 3: XOR
+
+   Precedence: one rule per level, from lowest (or) to highest (^).
+   Associativity: left-associative operators use left-recursive rules, so
+   the left operand may contain the same operator but the right may not.
+   The parser implements each left-recursive rule as a loop.
 *)
 
 program          = expression, EOF ;
@@ -17,15 +22,19 @@ let_expression   = "let", "fun", IDENT, "(", IDENT, ")",
 if_expression    = "if", expression, "then",
                    expression, "else", expression ;
 
-(* Lowest precedence: or *)
-or_expression    = xor_expression, { "or", xor_expression } ;
+(* Lowest precedence: or, left-associative *)
+or_expression    = or_expression, "or", xor_expression
+                 | xor_expression ;
 
-(* XOR is between or and and *)
-xor_expression   = and_expression, { "xor", and_expression } ;
+(* XOR is between or and and, left-associative *)
+xor_expression   = xor_expression, "xor", and_expression
+                 | and_expression ;
 
-and_expression   = not_expression, { "and", not_expression } ;
+(* Left-associative *)
+and_expression   = and_expression, "and", not_expression
+                 | not_expression ;
 
-(* not binds less tightly than comparisons *)
+(* not binds looser than comparisons *)
 not_expression   = "not", not_expression
                  | comparison_expression ;
 
@@ -34,23 +43,26 @@ comparison_expression
                  = additive_expression,
                    [ ("<" | "=="), additive_expression ] ;
 
+(* Left-associative *)
 additive_expression
-                 = multiplicative_expression,
-                   { ("+" | "-"), multiplicative_expression } ;
+                 = additive_expression, ("+" | "-"),
+                   multiplicative_expression
+                 | multiplicative_expression ;
 
+(* Left-associative *)
 multiplicative_expression
-                 = unary_expression,
-                   { ("*" | "/"), unary_expression } ;
+                 = multiplicative_expression, ("*" | "/"),
+                   unary_expression
+                 | unary_expression ;
 
 (* Unary minus is weaker than ^ but stronger than * and / *)
 unary_expression = "-", unary_expression
                  | power_expression ;
 
-(* Left-associative exponentiation *)
-power_expression = primary_expression,
-                   { "^", signed_primary } ;
-
-signed_primary   = [ "-" ], primary_expression ;
+(* Left-associative because d1 = 5 is odd. Both operands exclude unary
+   minus, so a negative exponent needs parentheses: 2 ^ (-1) *)
+power_expression = power_expression, "^", primary_expression
+                 | primary_expression ;
 
 primary_expression
                  = INT
