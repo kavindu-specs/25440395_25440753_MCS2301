@@ -1,9 +1,9 @@
-"""Recursive-descent parser for MiniLang (Task 2) - TO BE WRITTEN.
+"""Recursive-descent parser for MiniLang (Task 2).
 
 The helper methods below handle the token stream and produce parse errors
-in the required format. Write one parse_... method per nonterminal of your
-grammar (grammar.ebnf), and rewrite left-recursive rules as loops
-(left-associative) or right recursion (right-associative).
+in the required format. There is one parse_... method per expression level of
+the grammar (grammar.ebnf). Its left-recursive rules (or, xor, and, + -, * /, ^)
+are written as loops that build the tree to the left (left-associative).
 """
 
 from .ast_nodes import  (BinOp, Bool, Call, FunDef, If, Let, Neg, Node, Not,
@@ -162,24 +162,17 @@ class Parser:
 
         return self.parse_power()
 
-    # Exponentiation: left-associative because d1 = 5
+    # Exponentiation: left-associative because d1 = 5. Operands are primaries,
+    # so a negative exponent needs parentheses: 2 ^ (-1)
 
     def parse_power(self) -> Node:
         node = self.parse_primary()
 
         while self.match("OP", "^"):
-            right = self.parse_signed_primary()
+            right = self.parse_primary()
             node = BinOp("^", node, right)
 
         return node
-
-    # Supports negative exponent operands
-
-    def parse_signed_primary(self) -> Node:
-        if self.match("OP", "-"):
-            return Neg(self.parse_primary())
-
-        return self.parse_primary()
 
     # Literals, variables, function calls and grouping
 

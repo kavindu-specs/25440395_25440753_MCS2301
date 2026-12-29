@@ -1,10 +1,10 @@
-"""Interpreter for MiniLang (Task 4) - TO BE WRITTEN.
+"""Interpreter for MiniLang (Task 4).
 
-scope is 'static' or 'dynamic'. Raise RuntimeErrorML(message) for run-time
+scope is 'static' or 'dynamic'. RuntimeErrorML(message) is raised for run-time
 errors such as division by zero.
 
 Integer division rounds toward zero, so (0 - 7) / 2 is -3. Python's // rounds
-down (-7 // 2 is -4), so do not use it directly for negative operands.
+down (-7 // 2 is -4), so division works on absolute values and sets the sign.
 A negative exponent in ^ is a run-time error.
 """
 from dataclasses import dataclass
@@ -22,7 +22,7 @@ from .ast_nodes import (
     Num,
     Var,
 )
-from .errors import RuntimeErrorML  # noqa: F401  (you will need it)
+from .errors import RuntimeErrorML
 
 
 @dataclass
