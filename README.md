@@ -10,7 +10,7 @@ MCS2301 Principles of Programming Languages: design and implementation of MiniLa
 | Nevanjith De Silva | 25440753 |
 
 - **Repository:** https://github.com/kavindu-specs/25440395_25440753_MCS2301
-- **Video (YouTube, unlisted):** TBA
+- **Video (YouTube, unlisted):** https://www.youtube.com/watch?v=6NuO55e5Rc4&feature=youtu.be
 
 ## Variant
 
