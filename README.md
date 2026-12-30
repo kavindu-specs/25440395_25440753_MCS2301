@@ -6,7 +6,7 @@ MCS2301 Principles of Programming Languages: design and implementation of MiniLa
 
 | Name | Index number |
 |---|---|
-| Kavindu Prabodya | 25440395 |
+| KPR Senanayake | 25440395 |
 | Nevanjith De Silva | 25440753 |
 
 - **Repository:** https://github.com/kavindu-specs/25440395_25440753_MCS2301
